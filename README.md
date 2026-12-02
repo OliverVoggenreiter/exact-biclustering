@@ -32,4 +32,12 @@ The sources are imported and otherwise unchanged. Open work is tracked in [issue
 10. [#10](https://github.com/OliverVoggenreiter/exact-biclustering/issues/10) GitHub Pages summary, examples, in-browser runner
 11. [#11](https://github.com/OliverVoggenreiter/exact-biclustering/issues/11) Document the SuperBiclustering pipelines
 
-There is no build yet. Do not expect `javac` on the Eclipse layout of the old repositories; use this tree.
+## Build
+
+Bimax2 is a Java 17 Maven module. From the repository root:
+
+```bash
+mvn -B -f java/bimax2/pom.xml test
+```
+
+`fixtures/` holds the synthetic matrices those tests lock. SuperBiclustering is imported but not on the build yet.
