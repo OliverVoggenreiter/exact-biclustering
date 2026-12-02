@@ -37,8 +37,6 @@ import datatype.matrix.BinaryMatrix;
  */
 public class BronKerboschBipartiteV2 implements BronKerboschBipartite {
 
-	private static final BitSet EMPTY_BITSET = new BitSet();
-
 	// The number of rows and columns that are left in the
 	// preprocessed input matrix
 	protected int numRows;
@@ -47,8 +45,8 @@ public class BronKerboschBipartiteV2 implements BronKerboschBipartite {
 	// Preprocessed adjacency matrix
 	protected BinaryMatrix inputMatrix;
 
-	protected int minRows = 10; // minimum nbr of rows in a bicluster
-	protected int minCols = 10; // minimum nbr of columns in a
+	protected int minRows = 1; // minimum nbr of rows in a bicluster
+	protected int minCols = 1; // minimum nbr of columns in a
 	// bicluster
 
 	// Mapping of the indices from the reduced input matrix to the
@@ -80,7 +78,7 @@ public class BronKerboschBipartiteV2 implements BronKerboschBipartite {
 	 */
 	@Override
 	public List<Bicluster> findBiclusters(BinaryMatrix connectivityMatrix, BinaryMatrixFactory factory) {
-		return findBiclusters(connectivityMatrix, EMPTY_BITSET, EMPTY_BITSET, factory);
+		return findBiclusters(connectivityMatrix, new BitSet(), new BitSet(), factory);
 	}
 
 	/*
@@ -113,6 +111,10 @@ public class BronKerboschBipartiteV2 implements BronKerboschBipartite {
 
 		biclusters = new ArrayList<Bicluster>();
 		numBiclusters = 0;
+		compsubRows.clear();
+		compsubCols.clear();
+		cntRowsInClique = 0;
+		cntColsInClique = 0;
 
 		this.inputMatrix = AdjacencyMatrixPreprocessor.reduce(connectivityMatrix, minRows, minCols, requiredRows, requiredCols, rowMapId,
 				colMapId, factory);
@@ -354,7 +356,7 @@ public class BronKerboschBipartiteV2 implements BronKerboschBipartite {
 	}
 
 	@Override
-	public void setMaxBiclusters(int maxBiclusters) {
+	public void setMaxBiclusters(long maxBiclusters) {
 		this.maxBiclusters = maxBiclusters;
 	}
 
