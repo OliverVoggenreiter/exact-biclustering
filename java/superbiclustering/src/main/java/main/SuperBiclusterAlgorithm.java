@@ -53,7 +53,7 @@ public class SuperBiclusterAlgorithm {
 	@Argument
 	private List<String> arguments = new ArrayList<String>();
 
-	private String algoName = "GSB";
+	private String algoName = "BBKPlus";
 
 	public static void main(String[] args)
 			throws ClassNotFoundException, IOException,
@@ -83,12 +83,19 @@ public class SuperBiclusterAlgorithm {
 			return;
 		}
 
+		if (arguments.size() > 1 && fileOut != null) {
+			System.err.println(
+					"Refusing to write several matrices over one -o file. Omit -o to get one file per input.");
+			return;
+		}
+
 		GeneratorBlock superBiclusterAlgo =
 				new SuperBiclusteringFactory().setCoreCount(
 						coreCount).setMinDensity(minDensity)
 						.setMinSize(minSize).getBBKPlusGenerator(
 								"BBKPlus");
 
+		int index = 1;
 		for (String matrixFile : arguments) {
 			BinaryMatrix binMat;
 			if (matrixFile.endsWith(".binMat.binary")) {
@@ -96,7 +103,16 @@ public class SuperBiclusterAlgorithm {
 			} else {
 				binMat = BinaryMatrixIO.readTextFile(matrixFile);
 			}
-			BiclusterIO.writeBiclusters(algoName + ".biclusters",
+			String output;
+			if (fileOut != null) {
+				output = fileOut;
+			} else if (arguments.size() == 1) {
+				output = algoName + ".biclusters";
+			} else {
+				output = algoName + "-" + index + ".biclusters";
+				index++;
+			}
+			BiclusterIO.writeBiclusters(output,
 					superBiclusterAlgo.createCandidates(binMat));
 		}
 	}

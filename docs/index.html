@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Exact biclustering</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body { font: 1.05rem/1.5 Georgia, "Iowan Old Style", serif; margin: 0 auto; max-width: 42rem; padding: 1.25rem 1rem 3rem; }
+    h1 { font-size: 1.7rem; line-height: 1.2; margin-bottom: 0.3rem; }
+    h2 { font-size: 1.25rem; margin-top: 2rem; }
+    a { color: inherit; }
+    code, textarea { font-family: ui-monospace, "Cascadia Code", monospace; font-size: 0.92rem; }
+    .lede { margin-top: 0; }
+    .matrix { display: grid; gap: 3px; width: max-content; margin: 0.6rem 0; }
+    .cell { width: 1.15rem; height: 1.15rem; border-radius: 2px; background: #d0d0d0; }
+    .cell.on { background: #8aa0b4; }
+    .cell.hit { background: #c4552a; }
+    textarea { width: 100%; min-height: 8rem; box-sizing: border-box; padding: 0.5rem; }
+    button { font: inherit; padding: 0.35rem 0.8rem; margin: 0.4rem 0.4rem 0.4rem 0; }
+    ul { padding-left: 1.2rem; }
+    .error { color: #9a3412; }
+    @media (max-width: 480px) { body { font-size: 1rem; } }
+  </style>
+</head>
+<body>
+  <h1>Exact biclustering</h1>
+  <p class="lede">A bicluster in a binary matrix is a block of ones: some rows and some columns where every entry inside the block is 1. The exact biclusters are the inclusion-maximal ones. Those are the maximal bicliques of the bipartite graph with one part for the rows and one part for the columns.</p>
+  <p>The enumerator is Bron–Kerbosch adapted to that graph. It is the algorithm in Voggenreiter, Bleuler and Gruissem, <a href="https://doi.org/10.1186/1471-2105-13-S18-A10">BMC Bioinformatics 2012</a>, and in the ETH Zurich thesis <a href="https://doi.org/10.3929/ethz-a-010223063">No. 21797 (2014)</a>. The Java implementation in this repository is that search. The picture on this page is computed in your browser and checked against the same synthetic fixtures.</p>
+  <p>Nothing here is gene-expression data. The matrices are hand-sized examples.</p>
+
+  <h2>Three examples</h2>
+  <p>Ones are blue. The highlighted bicluster is rust. Minimum size is 2×2.</p>
+  <div id="examples"></div>
+
+  <h2>Try a matrix</h2>
+  <p>Paste rows of <code>0</code> and <code>1</code>, up to 12×12. Blank lines and <code>#</code> comments are ignored.</p>
+  <textarea id="input" spellcheck="false">1110
+1110
+1101
+1101</textarea>
+  <div>
+    <button type="button" id="run">Find biclusters</button>
+  </div>
+  <p id="message" class="error" hidden></p>
+  <div id="live"></div>
+  <ul id="list"></ul>
+
+  <p>Source and tests: <a href="https://github.com/OliverVoggenreiter/exact-biclustering">OliverVoggenreiter/exact-biclustering</a>. GPL-3.</p>
+  <script src="bimax.js"></script>
+  <script>
+    var examples = [
+      { title: "Two disjoint blocks", lines: ["1100", "1100", "0011", "0011"], note: "Two biclusters that do not share a row or a column." },
+      { title: "Overlapping blocks", lines: ["1110", "1110", "1101", "1101"], note: "Three maximal blocks. The full left pair of columns is one of them." },
+      { title: "Corners, with an empty row", lines: ["101", "000", "101"], note: "The empty middle row is not part of the only 2×2 bicluster." }
+    ];
+
+    function parse(text) {
+      return text.split(/\r?\n/).map(function (line) { return line.trim(); }).filter(function (line) {
+        return line && line.charAt(0) !== "#";
+      });
+    }
+
+    function grid(lines, bicluster) {
+      var holder = document.createElement("div");
+      holder.className = "matrix";
+      holder.style.gridTemplateColumns = "repeat(" + lines[0].length + ", 1.15rem)";
+      var rowSet = {};
+      var colSet = {};
+      if (bicluster) {
+        bicluster.rows.forEach(function (row) { rowSet[row] = true; });
+        bicluster.columns.forEach(function (column) { colSet[column] = true; });
+      }
+      lines.forEach(function (line, row) {
+        for (var column = 0; column < line.length; column++) {
+          var cell = document.createElement("div");
+          cell.className = "cell" + (line.charAt(column) === "1" ? " on" : "");
+          if (rowSet[row] && colSet[column]) {
+            cell.className += " hit";
+          }
+          holder.appendChild(cell);
+        }
+      });
+      return holder;
+    }
+
+    function show(target, lines, biclusters) {
+      target.innerHTML = "";
+      var shown = biclusters.length ? biclusters[0] : null;
+      target.appendChild(grid(lines, shown));
+      if (!biclusters.length) {
+        var empty = document.createElement("p");
+        empty.textContent = "No bicluster of the requested size.";
+        target.appendChild(empty);
+      }
+    }
+
+    var root = document.getElementById("examples");
+    examples.forEach(function (example) {
+      var section = document.createElement("section");
+      var heading = document.createElement("h3");
+      heading.textContent = example.title;
+      section.appendChild(heading);
+      var note = document.createElement("p");
+      note.textContent = example.note;
+      section.appendChild(note);
+      var found = bimax.enumerateMaximal(example.lines, 2, 2);
+      section.appendChild(grid(example.lines, found[0] || null));
+      var list = document.createElement("ul");
+      found.forEach(function (bicluster, index) {
+        var item = document.createElement("li");
+        var button = document.createElement("button");
+        button.type = "button";
+        button.textContent = bimax.formatBicluster(bicluster);
+        button.addEventListener("click", function () {
+          var picture = section.querySelector(".matrix");
+          picture.replaceWith(grid(example.lines, bicluster));
+        });
+        item.appendChild(button);
+        list.appendChild(item);
+      });
+      section.appendChild(list);
+      root.appendChild(section);
+    });
+
+    document.getElementById("run").addEventListener("click", function () {
+      var message = document.getElementById("message");
+      var live = document.getElementById("live");
+      var list = document.getElementById("list");
+      message.hidden = true;
+      live.innerHTML = "";
+      list.innerHTML = "";
+      try {
+        var lines = parse(document.getElementById("input").value);
+        if (!lines.length) {
+          throw new Error("matrix is empty");
+        }
+        if (lines.length > 12 || lines[0].length > 12) {
+          throw new Error("This page stops at 12×12. Use the Java or C++ program for a larger matrix.");
+        }
+        var found = bimax.enumerateMaximal(lines, 2, 2);
+        show(live, lines, found);
+        found.forEach(function (bicluster) {
+          var item = document.createElement("li");
+          var button = document.createElement("button");
+          button.type = "button";
+          button.textContent = bimax.formatBicluster(bicluster);
+          button.addEventListener("click", function () {
+            var picture = live.querySelector(".matrix");
+            if (picture) {
+              picture.replaceWith(grid(lines, bicluster));
+            }
+          });
+          item.appendChild(button);
+          list.appendChild(item);
+        });
+      } catch (error) {
+        message.hidden = false;
+        message.textContent = error.message;
+      }
+    });
+    document.getElementById("run").click();
+  </script>
+</body>
+</html>

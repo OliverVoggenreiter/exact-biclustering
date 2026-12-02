@@ -36,6 +36,6 @@ public interface BronKerboschBipartite {
 
 	public abstract void setMinColumns(int minColumns);
 
-	public abstract void setMaxBiclusters(int maxBiclusters);
+	public abstract void setMaxBiclusters(long maxBiclusters);
 
 }
