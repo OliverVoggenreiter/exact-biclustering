@@ -41,3 +41,12 @@ mvn -B -f java/bimax2/pom.xml test
 ```
 
 `fixtures/` holds the synthetic matrices those tests lock. SuperBiclustering is imported but not on the build yet.
+
+## Command line
+
+```bash
+mvn -q -f java/bimax2/pom.xml -DincludeScope=runtime exec:java \
+  -Dexec.mainClass=bimax.Bimax2 -Dexec.args="--min-rows 2 --min-cols 2 fixtures/disjoint.txt"
+```
+
+Prints one bicluster per line, `rows | columns`, indexes sorted. `--min-rows` and `--min-cols` default to 2. `--max` stops after that many biclusters. The public entry point in code is `bimax.ExactBiclusterer`.
