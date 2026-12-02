@@ -1,4 +1,4 @@
-name: Java
+name: CI
 
 on:
   push:
@@ -6,7 +6,7 @@ on:
   pull_request:
 
 jobs:
-  bimax2:
+  java:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -15,6 +15,24 @@ jobs:
           distribution: temurin
           java-version: "17"
           cache: maven
-          cache-dependency-path: java/bimax2/pom.xml
+          cache-dependency-path: |
+            java/bimax2/pom.xml
+            java/superbiclustering/pom.xml
       - name: Test Bimax2
         run: mvn -B -f java/bimax2/pom.xml test
+      - name: Test SuperBiclustering
+        run: mvn -B -f java/superbiclustering/pom.xml test
+
+  cpp-and-browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install CMake
+        run: sudo apt-get update && sudo apt-get install -y cmake
+      - name: Test the C++ enumerator
+        run: |
+          cmake -S cpp -B cpp/build
+          cmake --build cpp/build
+          ctest --test-dir cpp/build --output-on-failure
+      - name: Test the browser enumerator
+        run: node docs/check-fixtures.js

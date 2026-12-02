@@ -11,36 +11,39 @@ A bicluster here is an all-ones submatrix. The exact biclusters are the inclusio
 
 | Path | What |
 |---|---|
-| `java/bimax2` | Enumeration core. `BronKerboschBipartiteV2` and the degeneracy-ordered `V3`. |
-| `java/superbiclustering` | 2014 pipeline: generators, splitters, density, MinHash, filters. Not yet wired into a build. |
+| `java/bimax2` | Enumeration core. `ExactBiclusterer` runs `BronKerboschBipartiteV3`. `V2` stays for comparison. |
+| `java/superbiclustering` | 2014 pipeline: generators, splitters, density, MinHash, filters. See its [README](java/superbiclustering/README.md). |
+| `cpp/` | C++ enumerator and `bimax` command line. Same bicluster sets as the Java core. |
+| `docs/` | GitHub Pages summary, three examples, and an in-browser runner. |
+| `fixtures/` | Synthetic matrices and the Java output they must match. |
 
 License: GPL-3. See `NOTICE.md` for where the sources came from.
 
 ## Status
 
-The sources are imported and otherwise unchanged. Open work is tracked in [issues](https://github.com/OliverVoggenreiter/exact-biclustering/issues):
-
-1. [#1](https://github.com/OliverVoggenreiter/exact-biclustering/issues/1) Maven build and CI for Bimax2
-2. [#2](https://github.com/OliverVoggenreiter/exact-biclustering/issues/2) Synthetic fixtures and enumeration tests
-3. [#3](https://github.com/OliverVoggenreiter/exact-biclustering/issues/3) Tidy the Bimax2 API once V2 and V3 agree
-4. [#4](https://github.com/OliverVoggenreiter/exact-biclustering/issues/4) `HashBinaryMatrix` reports the wrong shape
-5. [#5](https://github.com/OliverVoggenreiter/exact-biclustering/issues/5) Command-line demo for a text 0/1 matrix
-6. [#6](https://github.com/OliverVoggenreiter/exact-biclustering/issues/6) Runtime and memory comparison
-7. [#7](https://github.com/OliverVoggenreiter/exact-biclustering/issues/7) Build SuperBiclustering without vendored jars
-8. [#8](https://github.com/OliverVoggenreiter/exact-biclustering/issues/8) CLI ignores `-o` and always writes `GSB.biclusters`
-9. [#9](https://github.com/OliverVoggenreiter/exact-biclustering/issues/9) C++ port of the enumeration core
-10. [#10](https://github.com/OliverVoggenreiter/exact-biclustering/issues/10) GitHub Pages summary, examples, in-browser runner
-11. [#11](https://github.com/OliverVoggenreiter/exact-biclustering/issues/11) Document the SuperBiclustering pipelines
+Open work is tracked in [issues](https://github.com/OliverVoggenreiter/exact-biclustering/issues). The pages live at `docs/index.html` (GitHub Pages, once enabled, serves that directory).
 
 ## Build
 
-Bimax2 is a Java 17 Maven module. From the repository root:
+Java 17:
 
 ```bash
 mvn -B -f java/bimax2/pom.xml test
+mvn -B -f java/superbiclustering/pom.xml test
 ```
 
-`fixtures/` holds the synthetic matrices those tests lock. SuperBiclustering is imported but not on the build yet.
+C++17, no libraries beyond the standard library:
+
+```bash
+cmake -S cpp -B cpp/build
+cmake --build cpp/build
+ctest --test-dir cpp/build --output-on-failure
+./cpp/build/bimax_cli --min-rows 2 --min-cols 2 fixtures/disjoint.txt
+```
+
+The browser enumerator is checked with `node docs/check-fixtures.js`. A timing snapshot is in [docs/benchmarks.md](docs/benchmarks.md).
+
+`fixtures/` holds the synthetic matrices. `*.expected` is the Java output at minimum size 2×2, one bicluster per line, lines sorted. SuperBiclustering's pipelines are described in [java/superbiclustering/README.md](java/superbiclustering/README.md).
 
 ## Command line
 
